@@ -1,57 +1,51 @@
-/* -------------------------------------------------
-   auth.js – Session handling & role‑based UI
-   ------------------------------------------------- */
+/**
+ * Authentication utilities.
+ * Stores session in sessionStorage and validates credentials
+ * against demo users stored in localStorage.
+ */
 const Auth = (() => {
-  const SESSION_KEY = 'anasSession';
+  const SESSION_KEY = "auth-session";
 
-  function login(username, password) {
-    const user = Store.verifyUser(username, password);
-    if (user) {
-      const session = {
-        username: user.username,
-        role: user.role,
-        loginAt: Date.now()
-      };
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      return session;
-    }
-    return null;
-  }
-
-  function logout() {
-    sessionStorage.removeItem(SESSION_KEY);
-  }
-
-  function getSession() {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  }
-
-  function isLoggedIn() {
-    return !!getSession();
-  }
-
-  function hasPermission(action) {
-    const session = getSession();
-    if (!session) return false;
-    const role = session.role;
-    const perms = {
-      admin: ['all'],
-      manager: ['allExceptDelete'],
-      cashier: ['billing'],
-      waiter: ['order']
-    };
-    if (perms[role].includes('all')) return true;
-    if (perms[role].includes(action)) return true;
-    if (perms[role].includes('allExceptDelete') && action !== 'delete') return true;
-    return false;
-  }
-
-  return {
-    login,
-    logout,
-    getSession,
-    isLoggedIn,
-    hasPermission
+  const login = (username, password) => {
+    const users = Store.get("users") || [];
+    const user = users.find(u => u.username === username && u.password === password);
+    if (!user) return false;
+    Store.SS.setItem(SESSION_KEY, JSON.stringify({
+      id: user.id,
+      username: user.username,
+      role: user.role
+    }));
+    return true;
   };
+
+  const logout = () => Store.SS.removeItem(SESSION_KEY);
+
+  const current = () => {
+    const data = Store.SS.getItem(SESSION_KEY);
+    return data ? JSON.parse(data) : null;
+  };
+
+  const isAuthenticated = () => !!current();
+
+  const hasPermission = (action, resource) => {
+    const user = current();
+    if (!user) return false;
+    // Simple role matrix
+    const perms = {
+      admin: { delete: true, edit: true, view: true, billing: true, order: true, kitchen: true },
+      manager: { delete: false, edit: true, view: true, billing: true, order: true, kitchen: true },
+      cashier: { delete: false, edit: false, view: true, billing: true, order: false, kitchen: false },
+      waiter: { delete: false, edit: false, view: true, billing: false, order: true, kitchen: false }
+    };
+    const rolePerms = perms[user.role] || {};
+    if (action === "delete") return rolePerms.delete;
+    if (action === "edit") return rolePerms.edit;
+    if (action === "view") return rolePerms.view;
+    if (action === "billing") return rolePerms.billing;
+    if (action === "order") return rolePerms.order;
+    if (action === "kitchen") return rolePerms.kitchen;
+    return false;
+  };
+
+  return { login, logout, current, isAuthenticated, hasPermission };
 })();

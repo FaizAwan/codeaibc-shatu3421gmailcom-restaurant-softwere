@@ -1,102 +1,63 @@
-/* -------------------------------------------------
-   store.js – Simple localStorage wrapper & demo data
-   ------------------------------------------------- */
+/**
+ * Simple in‑browser storage abstraction.
+ * Uses localStorage for persistent demo data
+ * and sessionStorage for the current session.
+ */
 const Store = (() => {
-  const KEY = 'anasRestaurantPro';
+  const LS = window.localStorage;
+  const SS = window.sessionStorage;
 
-  // Default demo data (clearly labelled)
-  const demoData = {
+  // Default demo data
+  const defaults = {
     users: [
-      { role: 'admin', username: 'admin', passwordHash: btoa('admin123') },
-      { role: 'manager', username: 'manager', passwordHash: btoa('manager123') },
-      { role: 'cashier', username: 'cashier', passwordHash: btoa('cashier123') },
-      { role: 'waiter', username: 'waiter', passwordHash: btoa('waiter123') }
+      { id: 1, username: "admin", password: "admin123", role: "admin" },
+      { id: 2, username: "manager", password: "manager123", role: "manager" },
+      { id: 3, username: "cashier", password: "cashier123", role: "cashier" },
+      { id: 4, username: "waiter", password: "waiter123", role: "waiter" }
     ],
-    settings: {
-      restaurantName: 'Anas Restaurant Pro',
-      taxRate: 0.13,
-      deliveryCharge: 30,
-      currency: 'PKR'
-    },
     menu: [
-      { id: 1, name: 'Chicken Biryani', category: 'Main', price: 550, photo: '', available: true },
-      { id: 2, name: 'Seekh Kabab', category: 'Starter', price: 300, photo: '', available: true },
-      { id: 3, name: 'Gulab Jamun', category: 'Dessert', price: 150, photo: '', available: true }
+      { id: 1, name: "Naan", category: "Breads", price: 20, photo: "", available: true },
+      { id: 2, name: "Biryani", category: "Main Course", price: 150, photo: "", available: true },
+      { id: 3, name: "Kheer", category: "Dessert", price: 80, photo: "", available: true }
     ],
     tables: Array.from({ length: 12 }, (_, i) => ({
       id: i + 1,
-      name: `Table ${i + 1}`,
-      status: 'free' // free | occupied
+      status: "free" // free, occupied
     })),
-    orders: [],        // each order: {id, tableId, items[], total, status, createdAt}
-    deliveries: [],   // each delivery: {id, customer, address, rider, status}
-    customers: [],    // each customer: {id, name, mobile, credit}
-    stock: [],        // each material: {id, name, qty, unit, lowAlert}
-    employees: [],    // each employee: {id, name, role, salary, attendance, advances}
-    reports: []       // generated reports cache
-  };
-
-  // Initialise storage if empty
-  function init() {
-    if (!localStorage.getItem(KEY)) {
-      localStorage.setItem(KEY, JSON.stringify(demoData));
-    }
-  }
-
-  function getData() {
-    const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : {};
-  }
-
-  function setData(data) {
-    localStorage.setItem(KEY, JSON.stringify(data));
-  }
-
-  // Public API
-  return {
-    init,
-    get: getData,
-    set: setData,
-    // Helper to fetch specific collections
-    getCollection: (name) => {
-      const data = getData();
-      return data[name] || [];
-    },
-    setCollection: (name, collection) => {
-      const data = getData();
-      data[name] = collection;
-      setData(data);
-    },
-    // Simple password verification (hash via btoa for demo only)
-    verifyUser: (username, password) => {
-      const users = Store.getCollection('users');
-      const user = users.find(u => u.username === username);
-      if (!user) return null;
-      return user.passwordHash === btoa(password) ? user : null;
-    },
-    // Update user password (used in Settings)
-    updatePassword: (username, newPassword) => {
-      const users = Store.getCollection('users');
-      const idx = users.findIndex(u => u.username === username);
-      if (idx >= 0) {
-        users[idx].passwordHash = btoa(newPassword);
-        Store.setCollection('users', users);
-        return true;
-      }
-      return false;
-    },
-    // Backup & restore (JSON string)
-    backup: () => JSON.stringify(Store.get()),
-    restore: (json) => {
-      try {
-        const obj = JSON.parse(json);
-        Store.set(obj);
-        return true;
-      } catch (e) {
-        return false;
-      }
+    orders: [], // array of order objects
+    deliveries: [], // delivery orders
+    stock: [
+      { id: 1, name: "Atta", qty: 1000, unit: "kg" },
+      { id: 2, name: "Chawal", qty: 800, unit: "kg" },
+      { id: 3, name: "Chicken", qty: 200, unit: "kg" },
+      { id: 4, name: "Masalay", qty: 500, unit: "kg" }
+    ],
+    employees: [
+      { id: 1, name: "Ali", role: "waiter", salary: 20000, advance: 0, attendance: [] },
+      { id: 2, name: "Sara", role: "cook", salary: 25000, advance: 0, attendance: [] },
+      { id: 3, name: "Mohsin", role: "rider", salary: 18000, advance: 0, attendance: [] }
+    ],
+    settings: {
+      restaurantName: "Anas Restaurant Pro",
+      taxRate: 18,
+      deliveryCharges: 50
     }
   };
+
+  const get = key => {
+    const data = LS.getItem(key);
+    return data ? JSON.parse(data) : null;
+  };
+
+  const set = (key, value) => LS.setItem(key, JSON.stringify(value));
+
+  const init = () => {
+    Object.keys(defaults).forEach(key => {
+      if (!get(key)) set(key, defaults[key]);
+    });
+  };
+
+  return { init, get, set, LS, SS };
 })();
 
 Store.init();
