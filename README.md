@@ -1,2 +1,5 @@
-# codeaibc-shatu3421gmailcom-restaurant-softwere
-restaurant softwere by Anas Ali
+# restaurant softwere
+
+Built by **Anas Ali** with CodeAIBC Studio.
+
+Live website: https://codeaibc.commandercity.org/shatu3421gmailcom/restaurant-softwere/
